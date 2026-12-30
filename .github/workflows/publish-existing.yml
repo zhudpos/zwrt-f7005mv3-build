@@ -47,9 +47,16 @@ jobs:
           set -euo pipefail
           cd release
           # 旧构建留下的 SHA256SUMS 与 OpenWrt 自带的 sha256sums 仅大小写不同，
-          # GitHub Release 资产名会冲突，这里先改名再发布。
-          if [ -f SHA256SUMS ]; then mv SHA256SUMS release-checksums.txt; fi
+          # GitHub Release 资产名会冲突，这里移除旧的重复校验文件。
+          rm -f SHA256SUMS
           sha256sum -c sha256sums
+          REV=$(cat version.buildinfo)
+          FW=$(ls *zte_f7005mv3-squashfs-sysupgrade.bin | head -1)
+          test -n "$REV" && test -n "$FW"
+          # fwupdate 只识别以 -rN-<hash>.bin 结尾的固件资产
+          cp -v "$FW" "${FW%.bin}-${REV}.bin"
+          rm -f release-checksums.txt
+          sha256sum * > release-checksums.txt
 
       - name: Remove stale draft release (if any)
         env:

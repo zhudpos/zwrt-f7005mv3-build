@@ -44,12 +44,13 @@ zwrt-f7005mv3-build/
    | 参数 | 说明 |
    | --- | --- |
    | `config_file` | 默认 `configs/f7005mv3.config` |
-   | `ref` | 默认 `next`（也可填 tag 或 commit SHA 固定版本） |
+   | `ref` | 默认 `master`（仓库当前默认分支；2026-12-31 前叫 `next`，也可填 tag 或 commit SHA） |
    | `enable_ccache` | 默认开启；首次约 45–90 分钟，之后 15–25 分钟 |
    | `all_kmods` | 默认关闭；只有需要自建 kmod 软件源时才勾选 |
 
 4. 构建完成后，在 **Releases**（或 Actions 运行页的 Artifacts）下载：
    - `*zte_f7005mv3-squashfs-sysupgrade.bin`（本次要刷的固件）
+   - `*zte_f7005mv3-squashfs-sysupgrade-rN-<hash>.bin`（带 revision 后缀，供 fwupdate 在线升级识别）
    - `*zte_f7005mv3-initramfs.itb`（内存版，备用）
    - `sha256sums`、`*.manifest`、`profiles.json`、`build.config`、`release-checksums.txt`
 
@@ -99,14 +100,23 @@ uci set fwupdate.main.repo='<你的GitHub用户名>/<仓库名>'
 uci commit fwupdate
 ```
 
+如果路由器直连 GitHub Release 下载超时，可以给 fwupdate 配本地代理（例如 Prism/mihomo 的混合端口）：
+
+```sh
+uci set fwupdate.main.proxy='http://127.0.0.1:7890'
+uci commit fwupdate
+```
+
+在路由器上执行 `fwupdate check` 后可用 `fwupdate status` 查看是否识别到 Release；工作流发布时会额外生成带 `-rN-<hash>.bin` 后缀的固件，供该插件匹配版本号。
+
 ## 关于当前已刷固件的核对结论
 
-- 当前系统：`ZWRT 25.12-SNAPSHOT r38569+959-7e5ef9ddf2`，内核 `7.3.10`，
+- 之前的 vhu231 Mod 系统：`ZWRT 25.12-SNAPSHOT r38569+959-7e5ef9ddf2`，内核 `7.3.10`，
   `target = zte/zx279133`，`model = ZTE ZXHN F7005MV3`。
 - 版本里的 `7e5ef9ddf2` **确实是 fxfall/ZWRT 的真实 commit**（2026-12-10），
   不是伪造版本号；说明这份镜像来自上游 ZWRT 源码。
 - 但它**不是你自己构建的**，构建者与具体 `.config` 无法核实，且已落后上游
-  `next`（2026-12-30 已到 `1016ff1b`）约 20 天，因此“是不是正确的”无法从二进制层面证明。
+  `next`（2026-12-30 已到 `1016ff1b`；仓库当前默认分支已改为 `master`）约 20 天，因此“是不是正确的”无法从二进制层面证明。
   自己用 GitHub Actions 从上游源码编译，可以解决这一点。
 - 当前 `fwupdate.main.repo = cnjn/immortalwrt`。该仓库是面向 SR1010 的
   ImmortalWrt 分支（最新 Release 是 `sr1010-*`），**对 F7005MV3 是在线升级错配**，
@@ -117,10 +127,10 @@ uci commit fwupdate
 - 该教程用“轻量配置仓库 + Actions 拉取 ZWRT 源码”的方式，避免 fork 整个
   大仓库导致同步冲突；**不需要 fork ZWRT**。
 - 评论区提到的 `all_kmods` 编译失败已在 issue #274 / commit `66c517490b`
-  修复，当前 `next` 已包含；不建 kmod 源就不要勾选。
+  修复，当前源码已包含；不建 kmod 源就不要勾选。
 - 评论区提到的 Node.js 20 弃用提示只是 GitHub Actions 运行器的例行提示，
-  不影响编译；本模板已把 action 升级到较新的主版本（checkout v7 / cache v6 /
-  upload-artifact v7 / action-gh-release v3）。
+  不影响编译；本模板沿用 issue 中实测过的 `checkout@v4` / `cache@v4` /
+  `upload-artifact@v4` / `action-gh-release@v2`。
 - 首次编译较慢；ccache 缓存会保存在 Actions Cache 中，后续同步上游或增减插件会快很多。
   GitHub 每个仓库的缓存总额约 10 GB，工作流把 ccache 限制为 4 GB。
 - 工作流在 `make defconfig` 后增加了一步“请求的包是否被保留”的校验，
