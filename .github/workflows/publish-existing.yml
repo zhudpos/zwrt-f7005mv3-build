@@ -51,6 +51,14 @@ jobs:
           if [ -f SHA256SUMS ]; then mv SHA256SUMS release-checksums.txt; fi
           sha256sum -c sha256sums
 
+      - name: Remove stale draft release (if any)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # 失败的上一轮可能留下同名草稿和残留资产，先清掉再发布
+          gh release delete "${{ inputs.tag }}" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
