@@ -1,0 +1,65 @@
+name: Publish Release from Existing Artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "来源 Actions run id"
+        required: true
+        default: "52770037000"
+      artifact_name:
+        description: "要发布的 artifact 名称"
+        required: true
+        default: "zwrt-f7005mv3-8c7d5d7-b3"
+      tag:
+        description: "Release tag"
+        required: true
+        default: "zwrt-f7005mv3-20261230-8c7d5d7-b3"
+      source_commit:
+        description: "fxfall/ZWRT 源码 commit（完整或短 hash）"
+        required: true
+        default: "8c7d5d7d8e35ba95b1d488324064ae93f624ff80"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout config repo
+        uses: actions/checkout@v4
+
+      - name: Download existing artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "${{ inputs.run_id }}" \
+            --repo "${{ github.repository }}" \
+            --name "${{ inputs.artifact_name }}" \
+            --dir release
+          ls -lh release/
+
+      - name: Normalize checksums
+        run: |
+          set -euo pipefail
+          cd release
+          # 旧构建留下的 SHA256SUMS 与 OpenWrt 自带的 sha256sums 仅大小写不同，
+          # GitHub Release 资产名会冲突，这里先改名再发布。
+          if [ -f SHA256SUMS ]; then mv SHA256SUMS release-checksums.txt; fi
+          sha256sum -c sha256sums
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: "ZWRT F7005MV3 ${{ inputs.tag }}"
+          body: |
+            - Source: `fxfall/ZWRT@${{ inputs.source_commit }}`
+            - Artifact from run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ inputs.run_id }}
+            - Config: `configs/f7005mv3.config`
+
+            自用构建，未做代码签名；请用 `sha256sums` 或 `release-checksums.txt` 校验下载文件。
+          files: release/*

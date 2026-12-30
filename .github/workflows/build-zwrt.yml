@@ -175,7 +175,8 @@ jobs:
           if [ "$ALL_KMODS" = "true" ] && [ -d zwrt/bin/targets/zte/zx279133/packages ]; then
             tar -C zwrt/bin/targets/zte/zx279133 -cf - packages | zstd -T0 -9 -o release/zwrt-kmods-packages.tar.zst
           fi
-          (cd release && sha256sum * > SHA256SUMS)
+          # 不要用 SHA256SUMS：OpenWrt 自带小写 sha256sums，两者在 Release 资产名上会冲突
+          (cd release && sha256sum * > release-checksums.txt)
           ls -lh release/
 
       - name: Upload build artifact
@@ -196,5 +197,5 @@ jobs:
             - Config: `${{ env.CONFIG_FILE }}`
             - Build run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-            自用构建，未做代码签名；请用 `sha256sums` 或 `SHA256SUMS` 校验下载文件。
+            自用构建，未做代码签名；请用 `sha256sums` 或 `release-checksums.txt` 校验下载文件。
           files: release/*

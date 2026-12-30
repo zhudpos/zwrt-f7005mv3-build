@@ -51,7 +51,7 @@ zwrt-f7005mv3-build/
 4. 构建完成后，在 **Releases**（或 Actions 运行页的 Artifacts）下载：
    - `*zte_f7005mv3-squashfs-sysupgrade.bin`（本次要刷的固件）
    - `*zte_f7005mv3-initramfs.itb`（内存版，备用）
-   - `sha256sums`、`*.manifest`、`profiles.json`、`build.config`、`SHA256SUMS`
+   - `sha256sums`、`*.manifest`、`profiles.json`、`build.config`、`release-checksums.txt`
 
 ## 刷机前校验
 
