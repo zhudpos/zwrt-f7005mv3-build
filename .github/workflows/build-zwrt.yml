@@ -40,8 +40,8 @@ jobs:
       # 按编译器内容哈希校验，避免 CI 每次重建 toolchain 时间戳变化导致 ccache 全部失效
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: file_macro,locale,time_macros
-      # 限制 ccache 容量，避免超出 GitHub 仓库 10 GB 缓存总额
-      CCACHE_MAXSIZE: 4G
+      # 6G 减少缓存淘汰导致的编译 miss；GitHub 仓库缓存总额 10 GB 会自动 LRU
+      CCACHE_MAXSIZE: 6G
 
     steps:
       - name: Checkout config repo
